@@ -11,79 +11,78 @@ if (( ${+ENABLE_ZNAP} )); then
 fi
 
 # set prompt
-if type "starship" > /dev/null; then
-    znap eval starship 'starship init zsh --print-full-init'
-else
-    {{ if eq .chezmoi.username "wuke" }}
-        # --- timing helpers ---------------------------------------------------------
-        # $EPOCHREALTIME gives a high-resolution, floating-point Unix timestamp.
-        zmodload zsh/datetime
+# --- timing helpers ---------------------------------------------------------
+# $EPOCHREALTIME gives a high-resolution, floating-point Unix timestamp.
+zmodload zsh/datetime
 
-        # called just *before* the command is executed
-        preexec() {
-          _cmd_start=$EPOCHREALTIME
-        }
+# called just *before* the command is executed
+preexec() {
+  _cmd_start=$EPOCHREALTIME
+}
 
-        # called just *before* the next prompt is displayed
-        precmd() {
-          if [[ -n $_cmd_start ]]; then
-            local _elapsed=$(( EPOCHREALTIME - _cmd_start ))   # float seconds
+# called just *before* the next prompt is displayed
+precmd() {
+  if [[ -n $_cmd_start ]]; then
+    local _elapsed=$(( EPOCHREALTIME - _cmd_start ))   # float seconds
 
-            # ── µs / ms  ──────────────────────────────────────
-            if (( _elapsed < 0.001 )); then                    # < 1 ms  ➜  µs
-              local us=$(( _elapsed * 1e6 ))
-              local dec=$(( us >= 100 ? 0 : us >= 10 ? 1 : 2 ))   #   ~3 sig-figs
-              LAST_CMD_TIME=$(printf "%.*fus " $dec $us)
+    # ── µs / ms  ──────────────────────────────────────
+    if (( _elapsed < 0.001 )); then                    # < 1 ms  ➜  µs
+      local us=$(( _elapsed * 1e6 ))
+      local dec=$(( us >= 100 ? 0 : us >= 10 ? 1 : 2 ))   #   ~3 sig-figs
+      LAST_CMD_TIME=$(printf "%.*fus " $dec $us)
 
-            elif (( _elapsed < 1 )); then                      # < 1 s   ➜  ms
-              local ms=$(( _elapsed * 1e3 ))
-              local dec=$(( ms >= 100 ? 0 : ms >= 10 ? 1 : 2 ))
-              LAST_CMD_TIME=$(printf "%.*fms " $dec $ms)
+    elif (( _elapsed < 1 )); then                      # < 1 s   ➜  ms
+      local ms=$(( _elapsed * 1e3 ))
+      local dec=$(( ms >= 100 ? 0 : ms >= 10 ? 1 : 2 ))
+      LAST_CMD_TIME=$(printf "%.*fms " $dec $ms)
 
-            # ── pure seconds (< 1 min) ────────────────────────
-            elif (( _elapsed < 60 )); then
-              local dec=$(( _elapsed >= 10 ? 1 : 2 ))
-              LAST_CMD_TIME=$(printf "%.*fs " $dec $_elapsed)
+    # ── pure seconds (< 1 min) ────────────────────────
+    elif (( _elapsed < 60 )); then
+      local dec=$(( _elapsed >= 10 ? 1 : 2 ))
+      LAST_CMD_TIME=$(printf "%.*fs " $dec $_elapsed)
 
-            # ── ≥ 60 s : work with integer seconds to avoid FP artefacts ──
-            else
-              local tot=${_elapsed%.*}                 # floor to integer seconds
+    # ── ≥ 60 s : work with integer seconds to avoid FP artefacts ──
+    else
+      local tot=${_elapsed%.*}                 # floor to integer seconds
 
-              if (( tot < 3600 )); then                # < 1 h  ->  mm ss
-                local m=$(( tot / 60 ))
-                local s=$(( tot % 60 ))
-                LAST_CMD_TIME=$(printf "%dm%02ds " $m $s)
+      if (( tot < 3600 )); then                # < 1 h  ->  mm ss
+        local m=$(( tot / 60 ))
+        local s=$(( tot % 60 ))
+        LAST_CMD_TIME=$(printf "%dm%02ds " $m $s)
 
-              elif (( tot < 86400 )); then             # < 1 d  ->  hh mm
-                local h=$(( tot / 3600 ))
-                local m=$(( (tot % 3600) / 60 ))
-                LAST_CMD_TIME=$(printf "%dh%02dm " $h $m)
+      elif (( tot < 86400 )); then             # < 1 d  ->  hh mm
+        local h=$(( tot / 3600 ))
+        local m=$(( (tot % 3600) / 60 ))
+        LAST_CMD_TIME=$(printf "%dh%02dm " $h $m)
 
-              else                                     # ≥ 1 d   ->  dd hh
-                local d=$(( tot / 86400 ))
-                local h=$(( (tot % 86400) / 3600 ))
-                LAST_CMD_TIME=$(printf "%dd%02dh " $d $h)
-              fi
-            fi
-          fi
-        }
+      else                                     # ≥ 1 d   ->  dd hh
+        local d=$(( tot / 86400 ))
+        local h=$(( (tot % 86400) / 3600 ))
+        LAST_CMD_TIME=$(printf "%dd%02dh " $d $h)
+      fi
+    fi
+  fi
+}
 
-        # --- prompt -----------------------------------------------------------------
-        source /desco/local/share/git/contrib/completion/git-prompt.sh
-        setopt PROMPT_SUBST
+setopt PROMPT_SUBST
+{{ if eq .chezmoi.username "wuke" }}
+source /desco/local/share/git/contrib/completion/git-prompt.sh
+{{ else }}
+source ~/.git-prompt.sh
+{{ end }}
 
-        export PROMPT='%t '                   # time
-        PROMPT+='%F{yellow}${LAST_CMD_TIME:-}%f'            # last command wall time
-        PROMPT+='%F{blue}$BASE_DIR:t%f${${BASE_DIR:+ }:-}'  # BASE_DIR
-        PROMPT+='%F{green}%n@$HOSTPROMPT%f'   # username@host
-        PROMPT+=':'
-        PROMPT+='%F{blue}%~%f'                # directory
-        PROMPT+='$(__git_ps1 " (%s)")'        # git info
-        PROMPT+='%(?..%F{red})$%f '           # colored end string
-    {{ else }}
-        export PS1="%F{green}%n@%m%f:%F{blue}%~%f%(?..%F{red})$%f "
-    {{ end }}
-fi
+export PROMPT='%t '                   # time
+PROMPT+='%F{yellow}${LAST_CMD_TIME:-}%f'            # last command wall time
+PROMPT+='%F{blue}$BASE_DIR:t%f${${BASE_DIR:+ }:-}'  # BASE_DIR
+{{ if eq .chezmoi.username "wuke" }}
+PROMPT+='%F{green}%n@$HOSTPROMPT%f'   # username@host
+{{ else }}
+PROMPT+='%F{green}%n@%m%f'   # username@host
+{{ end }}
+PROMPT+=':'
+PROMPT+='%F{blue}%~%f'                # directory
+PROMPT+='$(__git_ps1 " (%s)")'        # git info
+PROMPT+='%(?..%F{red})$%f '           # colored end string
 
 
 # print irssi unread messages (fnotify)
@@ -106,13 +105,10 @@ fi
 
 # Base16 shell initialization
 BASE16_SHELL="$HOME/.config/base16-shell/"
+BASE16_DEFAULT_THEME=default-dark
 BASE16_SHELL_SET_BACKGROUND=false
-[ -n "$PS1" ] && \
-    [ -s "$BASE16_SHELL/profile_helper.sh" ] && \
-        eval "$("$BASE16_SHELL/profile_helper.sh")"
-
-if type "base16_default-dark" > /dev/null; then
-    base16_default-dark
+if [ -n "$PS1" ] && [ -s "$BASE16_SHELL/profile_helper.sh" ]; then
+    source $BASE16_SHELL/profile_helper.sh
 fi
 
 # enable history saving
@@ -124,10 +120,6 @@ setopt SHARE_HISTORY
 
 # allow cd without typing cd
 setopt AUTO_CD
-
-transfer () {
-    curl "https://bashupload.com/`basename ${1}`" --data-binary "@${1}"
-}
 
 alias vi='vim'
 
@@ -157,7 +149,8 @@ function mkcd() {
   mkdir -p "$dir" && cd "$dir";
 }
 
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+source <(fzf --zsh)
+
 {{ if eq .chezmoi.username "wuke" }}
 function zvm_after_init() {
     if command -v fzf-share >/dev/null; then
@@ -184,27 +177,13 @@ fi
 # OS-specific commands
 case `uname` in
 Darwin)
-    ln -sf "$HOME/.config/kitty/kitty_macos.conf" "$HOME/.config/kitty/kitty.conf"
-
     alias ls='ls -G'  # colorful ls
     alias gst='git status'
     alias gd='git diff'
 
-    # jenv
-    export PATH="$HOME/.jenv/bin:$PATH"
-    eval "$(jenv init -)"
-
     # n
     export N_PREFIX="$HOME/n"
     export PATH="$HOME/bin:$N_PREFIX/bin:$PATH"  # ensure n's node is picked up first
-
-    # codeql
-    export PATH="$HOME/bin/codeql:$PATH"
-
-    test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
-
-    # android build tools and platform tools
-    export PATH="$HOME/Library/Android/sdk/build-tools/33.0.1:$HOME/Library/Android/sdk/platform-tools:$PATH"
     ;;
 Linux)
     alias ls='ls --color=auto'  # colorful ls
@@ -218,29 +197,29 @@ Linux)
 esac
 
 {{ if eq .chezmoi.username "wuke" }}
-    export LOG_DEPRECATED_DATE_OFFSET=-20
-    export DOOMGITCONFIG=/etc/gitconfig
-    export PATH="$PATH:/prod/tools/python-devtools/bin/share:/prod/cas/bin:/desco/systems/k8s/bin:/prod/tools/infra/nodejs/node/bin:/prod/gaitech/tools:/prod/tools/infra/nodejs/node_modules/bin:/$HOME/.local/bin"
+export LOG_DEPRECATED_DATE_OFFSET=-20
+export DOOMGITCONFIG=/etc/gitconfig
+export PATH="$PATH:/prod/tools/python-devtools/bin/share:/prod/cas/bin:/desco/systems/k8s/bin:/prod/tools/infra/nodejs/node/bin:/prod/gaitech/tools:/prod/tools/infra/nodejs/node_modules/bin:/$HOME/.local/bin"
 
-    alias tidygit='tidy-imports $(git diff HEAD --name-only | grep -e ".*py$")'
-    alias cd='cd -P'
-    alias pbcopy='xclip -selection clipboard'
-    alias rel='/desco/group/sysdevops/bin/base_release'
-    alias nvitop='/codemill/wuke/envs/wuke311/bin/nvitop'
-    alias gst='git status'
-    alias gd='git diff'
-    alias podman='/desco/containers/bin/podman'
-    alias ls='eza'
-    alias gcm='git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed "s@^refs/remotes/origin/@@")'
+alias tidygit='tidy-imports $(git diff HEAD --name-only | grep -e ".*py$")'
+alias cd='cd -P'
+alias pbcopy='xclip -selection clipboard'
+alias rel='/desco/group/sysdevops/bin/base_release'
+alias nvitop='/codemill/wuke/envs/wuke311/bin/nvitop'
+alias gst='git status'
+alias gd='git diff'
+alias podman='/desco/containers/bin/podman'
+alias ls='eza'
+alias gcm='git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed "s@^refs/remotes/origin/@@")'
 
-    alias base1='export BASE_DIR=/codemill/wuke/base1 && cd /codemill/wuke/base1'
-    alias base2='export BASE_DIR=/codemill/wuke/base2 && cd /codemill/wuke/base2'
-    alias base3='export BASE_DIR=/codemill/wuke/base3 && cd /codemill/wuke/base3'
+alias base1='export BASE_DIR=/codemill/wuke/base1 && cd /codemill/wuke/base1'
+alias base2='export BASE_DIR=/codemill/wuke/base2 && cd /codemill/wuke/base2'
+alias base3='export BASE_DIR=/codemill/wuke/base3 && cd /codemill/wuke/base3'
 
-    function git-stash-except-test() {
-        git add **/tests
-        git stash push --keep-index -m "Stashing all changes except tests"
-    }
+function git-stash-except-test() {
+    git add **/tests
+    git stash push --keep-index -m "Stashing all changes except tests"
+}
 
-    sshcd() { ssh -t "$@" "cd '$(pwd)'; zsh -l"; }
+sshcd() { ssh -t "$@" "cd '$(pwd)'; zsh -l"; }
 {{ end }}
