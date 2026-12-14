@@ -64,6 +64,16 @@ precmd() {
   fi
 }
 
+# --- terminal titles --------------------------------------------------------
+# Report user, host, and cwd to terminals and multiplexer panes at each prompt.
+autoload -Uz add-zsh-hook
+
+update_terminal_title() {
+  print -Pn '\e]2;%n@%m: %~\a'
+}
+
+add-zsh-hook precmd update_terminal_title
+
 setopt PROMPT_SUBST
 source ~/.git-prompt.sh
 
@@ -169,7 +179,8 @@ Darwin)
 
     # n
     export N_PREFIX="$HOME/n"
-    export PATH="$HOME/bin:$N_PREFIX/bin:$PATH"  # ensure n's node is picked up first
+
+    export PATH="$HOME/bin:$HOME/.local/bin:$N_PREFIX/bin:$PATH"
     ;;
 Linux)
     alias ls='ls --color=auto'  # colorful ls
