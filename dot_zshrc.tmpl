@@ -65,20 +65,11 @@ precmd() {
 }
 
 setopt PROMPT_SUBST
-{{ if eq .chezmoi.username "wuke" }}
-source /desco/local/share/git/contrib/completion/git-prompt.sh
-{{ else }}
 source ~/.git-prompt.sh
-{{ end }}
 
 export PROMPT='%t '                   # time
 PROMPT+='%F{yellow}${LAST_CMD_TIME:-}%f'            # last command wall time
-PROMPT+='%F{blue}$BASE_DIR:t%f${${BASE_DIR:+ }:-}'  # BASE_DIR
-{{ if eq .chezmoi.username "wuke" }}
-PROMPT+='%F{green}%n@$HOSTPROMPT%f'   # username@host
-{{ else }}
 PROMPT+='%F{green}%n@%m%f'   # username@host
-{{ end }}
 PROMPT+=':'
 PROMPT+='%F{blue}%~%f'                # directory
 PROMPT+='$(__git_ps1 " (%s)")'        # git info
@@ -159,19 +150,6 @@ function mkcd() {
 
 source <(fzf --zsh)
 
-{{ if eq .chezmoi.username "wuke" }}
-function zvm_after_init() {
-    if command -v fzf-share >/dev/null; then
-        source "$(fzf-share)/key-bindings.zsh"
-        source "$(fzf-share)/completion.zsh"
-    fi
-}
-
-source $HOME/zsh/zsh-vi-mode/zsh-vi-mode.plugin.zsh
-source $HOME/zsh/zsh-z/zsh-z.plugin.zsh
-{{ end }}
-
-
 # home-specific plugins
 if (( ${+ZSH_HOME} )); then
     znap source zsh-users/zsh-syntax-highlighting
@@ -203,31 +181,3 @@ Linux)
     fi
     ;;
 esac
-
-{{ if eq .chezmoi.username "wuke" }}
-export LOG_DEPRECATED_DATE_OFFSET=-20
-export DOOMGITCONFIG=/etc/gitconfig
-export PATH="$PATH:/prod/tools/python-devtools/bin/share:/prod/cas/bin:/desco/systems/k8s/bin:/prod/tools/infra/nodejs/node/bin:/prod/gaitech/tools:/prod/tools/infra/nodejs/node_modules/bin:/$HOME/.local/bin"
-
-alias tidygit='tidy-imports $(git diff HEAD --name-only | grep -e ".*py$")'
-alias cd='cd -P'
-alias pbcopy='xclip -selection clipboard'
-alias rel='/desco/group/sysdevops/bin/base_release'
-alias nvitop='/codemill/wuke/envs/wuke311/bin/nvitop'
-alias gst='git status'
-alias gd='git diff'
-alias podman='/desco/containers/bin/podman'
-alias ls='eza'
-alias gcm='git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed "s@^refs/remotes/origin/@@")'
-
-alias base1='export BASE_DIR=/codemill/wuke/base1 && cd /codemill/wuke/base1'
-alias base2='export BASE_DIR=/codemill/wuke/base2 && cd /codemill/wuke/base2'
-alias base3='export BASE_DIR=/codemill/wuke/base3 && cd /codemill/wuke/base3'
-
-function git-stash-except-test() {
-    git add **/tests
-    git stash push --keep-index -m "Stashing all changes except tests"
-}
-
-sshcd() { ssh -t "$@" "cd '$(pwd)'; zsh -l"; }
-{{ end }}
