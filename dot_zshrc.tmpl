@@ -85,6 +85,14 @@ PROMPT+='$(__git_ps1 " (%s)")'        # git info
 PROMPT+='%(?..%F{red})$%f '           # colored end string
 
 
+# OSC 133 shell integration: mark prompt start (A) and command start (C)
+# Lets terminals (Windows Terminal, WezTerm, Ghostty, etc.) jump between prompts.
+_osc133_precmd()  { print -Pn '\e]133;A\a' }
+_osc133_preexec() { print -Pn '\e]133;C\a' }
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd  _osc133_precmd
+add-zsh-hook preexec _osc133_preexec
+
 # print irssi unread messages (fnotify)
 # must be done before prompt as otherwise it will be overwritten
 irc_msgs="$HOME/.irssi/fnotify"

@@ -173,3 +173,18 @@ if !empty($VIM_ENABLE_ADDONS)
     hi Normal ctermbg=none
     hi NonText ctermbg=none
 endif
+
+set guicursor=n-v-c:block,i-ci-ve:ver25,r-cr:hor20
+
+" Make <Esc> register immediately so the cursor shape switches without lag.
+" (ttimeout was off, so Vim waited timeoutlen=1000ms after Esc.)
+set ttimeout
+set ttimeoutlen=10
+
+" Cursor shape in terminal Vim (guicursor alone only affects gVim).
+" These DECSCUSR sequences are what actually change the shape.
+if !has('gui_running')
+    let &t_SI = "\e[6 q"  " insert: steady bar
+    let &t_SR = "\e[4 q"  " replace: steady underline
+    let &t_EI = "\e[2 q"  " normal: steady block
+endif
