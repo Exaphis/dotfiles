@@ -188,3 +188,8 @@ if !has('gui_running')
     let &t_SR = "\e[4 q"  " replace: steady underline
     let &t_EI = "\e[2 q"  " normal: steady block
 endif
+
+" Optional machine-local plugins and settings override shared defaults.
+if filereadable(expand('~/.vimrc.local'))
+    execute 'source ' . fnameescape(expand('~/.vimrc.local'))
+endif

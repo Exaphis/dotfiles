@@ -10,3 +10,7 @@ Darwin)
 Linux)
     ;;
 esac
+
+if [[ -r "$HOME/.zprofile.local" ]]; then
+    source "$HOME/.zprofile.local"
+fi

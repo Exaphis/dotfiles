@@ -1,4 +1,10 @@
 # vim: filetype=zsh
+
+# Optional machine-local initialization, before plugins and prompt setup.
+if [[ -r "$HOME/.zshrc.local.pre" ]]; then
+    source "$HOME/.zshrc.local.pre"
+fi
+
 if (( ${+ENABLE_ZNAP} )); then
     # instead of sourcing .zshrc, use `znap restart`!
 
@@ -84,6 +90,11 @@ PROMPT+=':'
 PROMPT+='%F{blue}%~%f'                # directory
 PROMPT+='$(__git_ps1 " (%s)")'        # git info
 PROMPT+='%(?..%F{red})$%f '           # colored end string
+
+# The early local file may define this hook to customize the finished prompt.
+if (( ${+functions[dotfiles_customize_prompt]} )); then
+    dotfiles_customize_prompt
+fi
 
 
 # OSC 133 shell integration: mark prompt start (A) and command start (C)
@@ -192,3 +203,8 @@ Linux)
     fi
     ;;
 esac
+
+# Optional machine-local plugins, environment, and aliases override defaults.
+if [[ -r "$HOME/.zshrc.local" ]]; then
+    source "$HOME/.zshrc.local"
+fi
